@@ -1,0 +1,24 @@
+# Local editor and operating system files
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Generated packages and temporary files
+*.zip
+*.log
+*.tmp
+*.bak
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx

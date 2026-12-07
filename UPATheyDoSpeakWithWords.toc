@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: UPA They Do Speak With Words
+## Notes: A shared Warcraft character voice and personality engine for UPA addons.
+## Author: TekNCode
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\UPATheyDoSpeakWithWords\assets\Logo.png
+## AllowLoadGameType: camelot
+## SavedVariables: UPASpeakDB
+## SavedVariablesPerCharacter: UPASpeakCharDB
+
+Core.lua
+Profiles.lua
+DefaultProfiles.lua
+Engine.lua
+Native.lua
+Options.lua
