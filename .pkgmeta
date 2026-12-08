@@ -1,0 +1,6 @@
+package-as: UPATheyDoSpeakWithWords
+
+ignore:
+  - .github
+  - .gitignore
+  - Tests

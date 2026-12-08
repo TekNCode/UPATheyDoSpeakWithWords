@@ -3,6 +3,7 @@
 ## Notes: A shared Warcraft character voice and personality engine for UPA addons.
 ## Author: TekNCode
 ## Version: 0.1.0
+## X-Curse-Project-ID: 1860294
 ## IconTexture: Interface\AddOns\UPATheyDoSpeakWithWords\assets\Logo.png
 ## AllowLoadGameType: camelot
 ## SavedVariables: UPASpeakDB

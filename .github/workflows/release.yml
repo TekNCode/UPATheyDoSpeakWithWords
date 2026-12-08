@@ -1,0 +1,101 @@
+name: Release to CurseForge
+
+# Run manually: GitHub > Actions > "Release to CurseForge" > Run workflow.
+# Publishes to CurseForge project 1860294 (## X-Curse-Project-ID in UPATheyDoSpeakWithWords.toc).
+# Needs the repository secret CF_API_KEY (a CurseForge API token).
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump (auto = patch only if the TOC version is already tagged)
+        type: choice
+        options: [auto, patch, minor, major, none]
+        default: auto
+      dry_run:
+        description: Build the package but do not upload it
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The packager treats a tagged commit as a release (untagged builds upload as alpha),
+      # so tag HEAD with the TOC version. The version is bumped first (and committed back to
+      # the branch) when asked to, or in "auto" mode when the TOC version is already tagged
+      # on an earlier commit.
+      - name: Bump the version and tag the commit
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          version=$(sed -n 's/^## Version:[[:space:]]*\(.*[^[:space:]]\)[[:space:]]*$/\1/p' UPATheyDoSpeakWithWords.toc | tr -d '\r')
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "'## Version:' in UPATheyDoSpeakWithWords.toc must look like 1.2.3 (found '$version')" >&2
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}; patch=${BASH_REMATCH[3]}
+
+          if [ "$BUMP" = "auto" ]; then
+            BUMP=none
+            if git rev-parse -q --verify "refs/tags/v$version" >/dev/null &&
+               [ "$(git rev-parse "v$version^{commit}")" != "$(git rev-parse HEAD)" ]; then
+              BUMP=patch
+            fi
+          fi
+
+          case "$BUMP" in
+            none) ;;
+            patch) patch=$((patch + 1)) ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            *) echo "Unknown bump '$BUMP'" >&2; exit 1 ;;
+          esac
+          new_version="$major.$minor.$patch"
+          tag="v$new_version"
+
+          if [ "$new_version" != "$version" ]; then
+            sed -i "s/^## Version:.*/## Version: $new_version/" UPATheyDoSpeakWithWords.toc
+            git add UPATheyDoSpeakWithWords.toc
+            git commit -m "Bump version to $new_version"
+          fi
+
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            if [ "$(git rev-parse "$tag^{commit}")" != "$(git rev-parse HEAD)" ]; then
+              echo "Tag $tag already exists on a different commit. Choose a bump (patch/minor/major)." >&2
+              exit 1
+            fi
+          else
+            git tag -a "$tag" -m "UPA They Do Speak With Words $new_version"
+            if [ "$DRY_RUN" != "true" ]; then
+              git push origin "HEAD:refs/heads/$BRANCH" "refs/tags/$tag"
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Package and upload
+        uses: BigWigsMods/packager@v2
+        with:
+          args: ${{ inputs.dry_run && '-d' || '' }}
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
+
+      - name: Keep the package from a dry run
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: UPATheyDoSpeakWithWords-${{ steps.version.outputs.tag }}
+          path: .release/*.zip
